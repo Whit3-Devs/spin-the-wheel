@@ -1,4 +1,5 @@
 import type { WheelSegment } from '@/entities/wheel'
+import { splitWheelLabel } from '@/features/wheel/model/wheelLabels'
 import { getSegmentAngle } from '@/features/wheel/model/wheelGeometry'
 
 import styles from './WheelSvg.module.css'
@@ -13,6 +14,8 @@ interface WheelSvgProps {
 const CENTER = 150
 const OUTER_RADIUS = 136
 const INNER_RADIUS = 32
+const LABEL_RADIUS = 88
+const SVG_LINE_HEIGHT = 11
 
 export function WheelSvg({
   isSpinning,
@@ -47,7 +50,13 @@ export function WheelSvg({
             const startAngle = -90 + index * segmentAngle
             const endAngle = startAngle + segmentAngle
             const labelAngle = startAngle + segmentAngle / 2
-            const labelPosition = polarToCartesian(86, labelAngle)
+            const labelPosition = polarToCartesian(LABEL_RADIUS, labelAngle)
+            const labelLines = splitWheelLabel(
+              segment.label,
+              getMaxCharsPerLine(segments.length),
+            )
+            const firstLineOffset =
+              -((labelLines.length - 1) * SVG_LINE_HEIGHT) / 2
 
             return (
               <g key={segment.id}>
@@ -68,7 +77,15 @@ export function WheelSvg({
                   x={labelPosition.x}
                   y={labelPosition.y}
                 >
-                  {segment.label}
+                  {labelLines.map((line, lineIndex) => (
+                    <tspan
+                      dy={lineIndex === 0 ? firstLineOffset : SVG_LINE_HEIGHT}
+                      key={`${segment.id}-${line}`}
+                      x={labelPosition.x}
+                    >
+                      {line}
+                    </tspan>
+                  ))}
                 </text>
               </g>
             )
@@ -78,6 +95,18 @@ export function WheelSvg({
       </svg>
     </div>
   )
+}
+
+function getMaxCharsPerLine(segmentCount: number) {
+  if (segmentCount <= 4) {
+    return 12
+  }
+
+  if (segmentCount <= 6) {
+    return 9
+  }
+
+  return 7
 }
 
 function describeSegment(startAngle: number, endAngle: number) {

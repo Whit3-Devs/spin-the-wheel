@@ -1,9 +1,10 @@
 import { MINIMUM_SPIN_SEGMENTS } from '@/entities/wheel'
+import { AppFooter } from '@/shared/ui/AppFooter'
 import { useWheelStore } from '@/stores/wheelStore'
 
 import { SpinButton } from './SpinButton'
 import { WheelOptionsEditor } from './WheelOptionsEditor'
-import { WheelResultBanner } from './WheelResultBanner'
+import { WheelResultModal } from './WheelResultModal'
 import { WheelSvg } from './WheelSvg'
 import styles from './WheelFeature.module.css'
 
@@ -15,6 +16,7 @@ export function WheelFeature() {
   const addSegment = useWheelStore((state) => state.addSegment)
   const updateSegment = useWheelStore((state) => state.updateSegment)
   const removeSegment = useWheelStore((state) => state.removeSegment)
+  const resetResult = useWheelStore((state) => state.resetResult)
   const spin = useWheelStore((state) => state.spin)
 
   const disabledReason =
@@ -47,7 +49,10 @@ export function WheelFeature() {
         </div>
 
         <aside className={styles.controlsPanel}>
-          <div className={styles.controlsHeader}>
+          <div
+            className={styles.controlsHeader}
+            id="wheel-options"
+          >
             <h2 className={styles.controlsTitle}>Opciones</h2>
             <p className={styles.controlsDescription}>
               Editá la lista y después girá. Sin humo, cada opción cuenta igual.
@@ -70,12 +75,15 @@ export function WheelFeature() {
             onSpin={() => spin()}
           />
 
-          <WheelResultBanner
+          <WheelResultModal
             isSpinning={isSpinning}
+            onClose={resetResult}
             selectedSegment={selectedSegment}
           />
         </aside>
       </section>
+
+      <AppFooter />
     </main>
   )
 }

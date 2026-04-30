@@ -25,6 +25,26 @@ describe('WheelFeature', () => {
     expect(screen.getByDisplayValue('Opción 4')).toBeVisible()
   })
 
+  it('renders project footer links', () => {
+    render(<WheelFeature />)
+
+    expect(screen.getByText(/open source app/i)).toBeVisible()
+    expect(screen.getByText(/spin the wheel/i, { selector: 'p' })).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: /star this project on github/i }),
+    ).toHaveAttribute('href', 'https://github.com/Whit3-Devs/spin-the-wheel')
+    expect(
+      screen.getByRole('link', { name: /explore more whit3-devs projects/i }),
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/Whit3-Devs',
+    )
+    expect(screen.getByRole('link', { name: /view repository/i })).toHaveAttribute(
+      'href',
+      'https://github.com/Whit3-Devs/spin-the-wheel',
+    )
+  })
+
   it('allows adding an option', async () => {
     const user = userEvent.setup()
     render(<WheelFeature />)
@@ -67,7 +87,7 @@ describe('WheelFeature', () => {
     expect(screen.getByText(/necesitás al menos 2 opciones/i)).toBeVisible()
   })
 
-  it('shows the result banner after spinning', async () => {
+  it('shows the result modal after spinning', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.3)
     const user = userEvent.setup()
     render(<WheelFeature />)
@@ -76,12 +96,48 @@ describe('WheelFeature', () => {
 
     await waitFor(
       () => {
-        const banner = screen.getByText('Resultado').closest('section')
+        const modal = screen.getByRole('dialog', { name: /ganó esta opción/i })
 
-        expect(banner).not.toBeNull()
-        expect(within(banner as HTMLElement).getByText('Opción 2')).toBeVisible()
+        expect(within(modal).getByText('Opción 2')).toBeVisible()
       },
       { timeout: SPIN_DURATION_MS + 500 },
     )
+  })
+
+  it('closes the result modal', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.3)
+    const user = userEvent.setup()
+    render(<WheelFeature />)
+
+    await user.click(screen.getByRole('button', { name: /girar ruleta/i }))
+
+    const modal = await screen.findByRole(
+      'dialog',
+      { name: /ganó esta opción/i },
+      { timeout: SPIN_DURATION_MS + 500 },
+    )
+
+    expect(within(modal).getByText('Opción 2')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: /cerrar resultado/i }))
+
+    expect(
+      screen.queryByRole('dialog', { name: /ganó esta opción/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('wraps long wheel labels into multiple SVG lines', async () => {
+    const user = userEvent.setup()
+    render(<WheelFeature />)
+
+    await user.type(
+      screen.getByLabelText(/nueva opción/i),
+      'Opción muy larga para ruleta',
+    )
+    await user.click(screen.getByRole('button', { name: /agregar/i }))
+
+    expect(screen.getByText('Opción')).toBeInTheDocument()
+    expect(screen.getByText('muy larga')).toBeInTheDocument()
+    expect(screen.getByText('para')).toBeInTheDocument()
   })
 })
